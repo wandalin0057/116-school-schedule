@@ -279,6 +279,24 @@ describe.skipIf(!hasTestDb)("案件期程同步（資料庫）", () => {
     const list = await listVideos(eng, "CONTROL_MEETING");
     expect(list.map((v) => [v.schoolName, v.stages.map((s) => !!s.task && !s.draft)])).toEqual([["第 12 次列管會議", [true, true]]]);
     expect((await listCases(u, {})).items).toHaveLength(0);
+
+    // 會議紀錄 Email：主旨不重複「列管會議」；確認寄出後會議紀錄工作完成
+    const { createEmailDraft, confirmEmailSent } = await import("@/server/emails/email-draft-service");
+    const { TASK_EMAIL_TYPE } = await import("@/server/schedule/task-types");
+    expect(TASK_EMAIL_TYPE.CONTROL_MEETING_MINUTES).toBe("CONTROL_MINUTES_EMAIL");
+    const draft = await createEmailDraft(u, { caseId: m.id, templateType: "CONTROL_MINUTES_EMAIL" });
+    expect(draft.subject).toContain("第 12 次列管會議紀錄");
+    expect(draft.body).toContain("12/16召開之第 12 次列管會議");
+    expect(draft.attachmentNames).toBe("第 12 次列管會議紀錄.pdf");
+    expect(draft.taskId).toBe((await dueOf(m.id, "CONTROL_MEETING_MINUTES")).id);
+    expect(draft.toRecipients).toBe("");
+    await prisma.emailDraft.update({ where: { id: draft.id }, data: { toRecipients: "agency@example.gov.tw", ccRecipients: "boss@example.com" } });
+    await confirmEmailSent(u, draft.id, { confirmed: true });
+    // 下一次會議沿用上次收件人
+    const next = await createVideo(u, { responsibleUserId: eng.id, noticeDate: "2027-01-13" }, "CONTROL_MEETING");
+    const d2 = await createEmailDraft(u, { caseId: next.id, templateType: "CONTROL_MINUTES_EMAIL" });
+    expect([d2.toRecipients, d2.ccRecipients, d2.subject.includes("116年1月列管會議紀錄")]).toEqual(["agency@example.gov.tw", "boss@example.com", true]);
+    expect((await prisma.task.findUniqueOrThrow({ where: { id: draft.taskId! } })).status).toBe("COMPLETED");
   });
 
   it("手動新增颱風假：預覽後期限自動往後順延，已完成者不變；刪除後恢復", async () => {

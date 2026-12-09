@@ -19,12 +19,13 @@ import { getActiveTemplate } from "@/server/templates/template-service";
  * 僅產生草稿供使用者複製或以郵件程式開啟，由使用者自行寄出後再確認標記完成。
  */
 
-export type EmailTemplateType = Extract<TemplateType, "REVIEW_SLIDES_EMAIL" | "REVIEW_MINUTES_EMAIL" | "SITE_VISIT_MINUTES_EMAIL">;
+export type EmailTemplateType = Extract<TemplateType, "REVIEW_SLIDES_EMAIL" | "REVIEW_MINUTES_EMAIL" | "SITE_VISIT_MINUTES_EMAIL" | "CONTROL_MINUTES_EMAIL">;
 
 export const EMAIL_TASK: Record<EmailTemplateType, TaskType> = {
   REVIEW_SLIDES_EMAIL: "REVIEW_SLIDES_EMAIL",
   REVIEW_MINUTES_EMAIL: "REVIEW_MINUTES_EMAIL",
   SITE_VISIT_MINUTES_EMAIL: "SITE_VISIT_MINUTES_EMAIL",
+  CONTROL_MINUTES_EMAIL: "CONTROL_MEETING_MINUTES",
 };
 
 export const EMAIL_DRAFT_STATUS_LABELS: Record<EmailDraftStatus, string> = {
@@ -41,6 +42,8 @@ function defaultAttachmentNames(type: EmailTemplateType, schoolName: string) {
       return `${schoolName}審查會議紀錄.pdf`;
     case "SITE_VISIT_MINUTES_EMAIL":
       return `${schoolName}會勘紀錄.pdf`;
+    case "CONTROL_MINUTES_EMAIL":
+      return `${schoolName}列管會議紀錄.pdf`;
   }
 }
 
@@ -54,12 +57,15 @@ export async function createEmailDraft(user: AuthUser, input: { caseId: string; 
   ]);
   const template = await getActiveTemplate(input.templateType);
   const isSiteVisit = input.templateType === "SITE_VISIT_MINUTES_EMAIL";
-  const eventDateTime = isSiteVisit ? schoolCase.siteVisitDateTime : schoolCase.reviewMeetingDateTime;
-  const attachmentNames = defaultAttachmentNames(input.templateType, schoolCase.schoolName);
+  const isControl = input.templateType === "CONTROL_MINUTES_EMAIL";
+  // 列管會議：會議日存於 notificationDate；名稱若已含「列管會議」則去除，避免主旨重複
+  const caseForVars = isControl ? { ...schoolCase, schoolName: schoolCase.schoolName.replace(/\s*列管會議$/, "") } : schoolCase;
+  const eventDateTime = isControl ? schoolCase.notificationDate : isSiteVisit ? schoolCase.siteVisitDateTime : schoolCase.reviewMeetingDateTime;
+  const attachmentNames = defaultAttachmentNames(input.templateType, caseForVars.schoolName);
   const vars = buildEmailVariables({
-    schoolCase,
+    schoolCase: caseForVars,
     eventDateTime,
-    eventLocation: isSiteVisit ? schoolCase.siteVisitLocation : schoolCase.reviewMeetingLocation,
+    eventLocation: isControl ? null : isSiteVisit ? schoolCase.siteVisitLocation : schoolCase.reviewMeetingLocation,
     attachmentNames,
     companyName: org.companyName,
     senderName: sender?.name,
@@ -73,13 +79,22 @@ export async function createEmailDraft(user: AuthUser, input: { caseId: string; 
     input.taskId ??
     (await prisma.task.findUnique({ where: { caseId_taskType: { caseId: input.caseId, taskType: EMAIL_TASK[input.templateType] } }, select: { id: true } }))?.id ??
     null;
+  // 列管會議沒有機關 Email 欄位：沿用上一次列管會議紀錄 Email 的收件人與副本
+  const previous = isControl
+    ? await prisma.emailDraft.findFirst({
+        where: { templateType: "CONTROL_MINUTES_EMAIL", toRecipients: { not: "" }, status: { not: "CANCELLED" } },
+        orderBy: { createdAt: "desc" },
+        select: { toRecipients: true, ccRecipients: true },
+      })
+    : null;
   const draft = await prisma.emailDraft.create({
     data: {
       caseId: input.caseId,
       taskId,
       templateId: template.id,
       templateType: input.templateType,
-      toRecipients: schoolCase.agencyEmail ?? "",
+      toRecipients: schoolCase.agencyEmail || previous?.toRecipients || "",
+      ccRecipients: previous?.ccRecipients ?? null,
       subject: renderTemplate(template.subject, vars, { keep }).text,
       body: renderTemplate(template.body, vars, { keep }).text,
       attachmentNames,

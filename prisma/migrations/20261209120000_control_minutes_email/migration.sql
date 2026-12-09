@@ -1,0 +1,2 @@
+-- 列管會議紀錄 Email 範本
+ALTER TYPE "TemplateType" ADD VALUE IF NOT EXISTS 'CONTROL_MINUTES_EMAIL';

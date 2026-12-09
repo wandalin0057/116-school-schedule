@@ -356,6 +356,7 @@ enum TemplateType {
   REVIEW_SLIDES_EMAIL // 審查會議前寄送簡報
   REVIEW_MINUTES_EMAIL // 審查會議後寄送會議紀錄
   SITE_VISIT_MINUTES_EMAIL // 會勘後寄送會勘紀錄
+  CONTROL_MINUTES_EMAIL // 列管會議後寄送會議紀錄
 }
 
 // 範本版本管理：每次修改皆新增一個版本，僅一個版本為啟用中

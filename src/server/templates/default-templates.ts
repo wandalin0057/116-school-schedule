@@ -9,7 +9,7 @@ export interface TemplateDef {
 }
 
 export const DOCUMENT_TEMPLATE_TYPES = ["PRE_REPORT", "REVIEW_DRAWING", "SITE_VISIT_DRAWING", "RESULT_VIDEO", "RESULT_VIDEO_SHORT", "RESULT_REPORT"] as const;
-export const EMAIL_TEMPLATE_TYPES = ["REVIEW_SLIDES_EMAIL", "REVIEW_MINUTES_EMAIL", "SITE_VISIT_MINUTES_EMAIL"] as const;
+export const EMAIL_TEMPLATE_TYPES = ["REVIEW_SLIDES_EMAIL", "REVIEW_MINUTES_EMAIL", "SITE_VISIT_MINUTES_EMAIL", "CONTROL_MINUTES_EMAIL"] as const;
 
 export const TEMPLATE_TYPE_LABELS: Record<TemplateType, string> = {
   PRE_REPORT: "事前規劃及分析報告書",
@@ -21,6 +21,7 @@ export const TEMPLATE_TYPE_LABELS: Record<TemplateType, string> = {
   REVIEW_SLIDES_EMAIL: "審查會議前寄送簡報",
   REVIEW_MINUTES_EMAIL: "審查會議後寄送會議紀錄",
   SITE_VISIT_MINUTES_EMAIL: "會勘後寄送會勘紀錄",
+  CONTROL_MINUTES_EMAIL: "列管會議後寄送會議紀錄",
 };
 
 /** 預設公文範本（主旨＝subject；說明＝body，每行一點） */
@@ -126,6 +127,21 @@ export const DEFAULT_EMAIL_TEMPLATES: TemplateDef[] = [
     body: [
       "您好，",
       "有關{eventDayWord}{eventMonthDay}辦理之{schoolName}現場會勘，會勘紀錄如附件所示，",
+      "",
+      "請查收，謝謝。",
+      "",
+      "{signature}",
+    ].join("\n"),
+  },
+  {
+    type: "CONTROL_MINUTES_EMAIL",
+    category: "EMAIL",
+    name: "列管會議後寄送會議紀錄",
+    // 列管會議之 {schoolName} 為會議名稱（例如「115年12月」）
+    subject: "【{projectName}】{schoolName}列管會議紀錄",
+    body: [
+      "您好，",
+      "有關{eventDayWord}{eventMonthDay}召開之{schoolName}列管會議，會議記錄如附件所示，",
       "",
       "請查收，謝謝。",
       "",
