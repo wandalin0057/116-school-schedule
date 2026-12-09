@@ -257,6 +257,30 @@ describe.skipIf(!hasTestDb)("案件期程同步（資料庫）", () => {
     await expect(createVideo(eng, { schoolName: "x國小", responsibleUserId: eng.id })).rejects.toThrow();
   });
 
+  it("列管會議：獨立項目，會議當天與隔天（次一工作天）提供會議紀錄", async () => {
+    const { createVideo, updateVideo, listVideos } = await import("@/server/videos/video-service");
+    const { listCases } = await import("@/server/cases/case-service");
+    const { loadBusinessDayService } = await import("@/server/business-days/calendar-repository");
+    const u = await makeUser("pm@example.com", "ADMIN");
+    const eng = await makeUser("eng@example.com");
+    const bds = await loadBusinessDayService();
+    const plus = (d: string, n: number) => bds.addBusinessDays(d as never, n).date;
+    // 週五開會 → 會議紀錄為下週一
+    const m = await createVideo(u, { responsibleUserId: eng.id, noticeDate: "2026-12-11" }, "CONTROL_MEETING");
+    expect(m.schoolName).toBe("115年12月");
+    expect(m.projectCode).toBe("MEETING-001");
+    expect((await dueOf(m.id, "CONTROL_MEETING")).due).toBe("2026-12-11");
+    expect((await dueOf(m.id, "CONTROL_MEETING_MINUTES")).due).toBe(plus("2026-12-11", 1));
+    expect(plus("2026-12-11", 1)).toBe("2026-12-14");
+    expect(await prisma.task.count({ where: { caseId: m.id } })).toBe(2);
+    // 改期 → 期限跟著更新
+    await updateVideo(u, m.id, { schoolName: "第 12 次列管會議", responsibleUserId: eng.id, noticeDate: "2026-12-16" }, "CONTROL_MEETING");
+    expect((await dueOf(m.id, "CONTROL_MEETING_MINUTES")).due).toBe("2026-12-17");
+    const list = await listVideos(eng, "CONTROL_MEETING");
+    expect(list.map((v) => [v.schoolName, v.stages.map((s) => !!s.task && !s.draft)])).toEqual([["第 12 次列管會議", [true, true]]]);
+    expect((await listCases(u, {})).items).toHaveLength(0);
+  });
+
   it("手動新增颱風假：預覽後期限自動往後順延，已完成者不變；刪除後恢復", async () => {
     const { addBusinessDayOverride, previewBusinessDayOverride, removeBusinessDayOverride } = await import("@/server/business-days/calendar-admin-service");
     const u = await makeUser("pm@example.com", "ADMIN");

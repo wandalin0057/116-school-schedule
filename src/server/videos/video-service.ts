@@ -10,7 +10,7 @@ import { syncCaseTasks } from "@/server/schedule/task-sync";
 import { STANDALONE_KINDS, type StandaloneKind } from "./standalone-kinds";
 
 /**
- * 獨立項目（成果影片、成效分析及成果報告書）：不屬於通學區學校案件（學校可能不同）。
+ * 獨立項目（成果影片、成效分析及成果報告書、對照圖卡、列管會議）：不屬於通學區學校案件（學校可能不同）。
  * 資料存於 SchoolCase（caseType = RESULT_VIDEO／RESULT_REPORT），依機關通知日推算繳交工作與前一工作天之創稿，
  * 因此可共用工作待辦、行事曆、公文與每日提醒，但不會出現在學校案件列表與儀表板案件進度中。
  */
@@ -41,14 +41,22 @@ const schema = z.object({
 });
 export type VideoInput = z.input<typeof schema>;
 
+/** 列管會議未填名稱時，依會議日期命名為「115年12月」 */
+function meetingNameFor(date: string | null): string {
+  if (!date) return "列管會議";
+  const [y, m] = date.split("-").map(Number);
+  return `${y - 1911}年${m}月`;
+}
+
 function parse(input: VideoInput, kind: StandaloneKind) {
   const p = schema.safeParse(input);
   if (!p.success) throw new ValidationError(p.error.issues[0]?.message ?? "資料格式錯誤", p.error.flatten().fieldErrors as Record<string, string[]>);
   if (!p.data.schoolName) {
     if (STANDALONE_KINDS[kind].schoolRequired) throw new ValidationError("請輸入學校名稱", { schoolName: ["請輸入學校名稱"] });
-    p.data.schoolName = WHOLE_PROJECT;
+    p.data.schoolName = kind === "CONTROL_MEETING" ? meetingNameFor(p.data.noticeDate) : WHOLE_PROJECT;
   }
   if (kind !== "RESULT_VIDEO") p.data.approvedDate = null;
+  if (kind === "CONTROL_MEETING") p.data.district = null;
   if (kind === "BEFORE_AFTER_CARDS") p.data.cardSource ??= "PLANNED";
   else p.data.cardSource = undefined;
   return p.data;
@@ -83,7 +91,7 @@ const mainTypes = (kind: StandaloneKind) => STANDALONE_KINDS[kind].stages.map((s
 export async function listVideos(user: AuthUser, kind: StandaloneKind = "RESULT_VIDEO") {
   const k = STANDALONE_KINDS[kind];
   const admin = user.role === "ADMIN";
-  const types = k.stages.flatMap((s) => (admin ? [s.taskType, s.draftTaskType] : [s.taskType]));
+  const types = k.stages.flatMap((s) => (admin && s.draftTaskType ? [s.taskType, s.draftTaskType] : [s.taskType]));
   const rows = await prisma.schoolCase.findMany({
     where: { AND: [caseAccessWhere(user), { caseType: kind }] },
     include: {
@@ -101,7 +109,7 @@ export async function listVideos(user: AuthUser, kind: StandaloneKind = "RESULT_
     stages: k.stages.map((s) => ({
       ...s,
       task: r.tasks.find((t) => t.taskType === s.taskType) ?? null,
-      draft: r.tasks.find((t) => t.taskType === s.draftTaskType) ?? null,
+      draft: (s.draftTaskType && r.tasks.find((t) => t.taskType === s.draftTaskType)) || null,
       document: r.documents.find((d) => d.documentType === s.documentType) ?? null,
     })),
   }));

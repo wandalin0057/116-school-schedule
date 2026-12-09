@@ -20,6 +20,7 @@ export interface ScheduleAnchors {
   resultVideoDueDate?: ISODate | null;
   resultReportDueDate?: ISODate | null;
   resultVideoApprovedDate?: ISODate | null;
+  controlMeetingDate?: ISODate | null;
 }
 
 export interface ComputedDeadline {
@@ -69,6 +70,8 @@ export function calculateSchedule(
         return anchors.resultReportDueDate ?? null;
       case "RESULT_VIDEO_APPROVED":
         return anchors.resultVideoApprovedDate ?? null;
+      case "CONTROL_MEETING_DATE":
+        return anchors.controlMeetingDate ?? null;
       default:
         return null;
     }

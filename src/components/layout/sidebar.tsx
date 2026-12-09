@@ -1,5 +1,5 @@
 "use client";
-import { Bell, BookOpenCheck, CalendarDays, Clapperboard, ClipboardList, Images, FileText, LayoutDashboard, LogOut, Mail, Menu, School, Settings, X } from "lucide-react";
+import { Bell, BookOpenCheck, CalendarDays, Clapperboard, ClipboardCheck, ClipboardList, Images, FileText, LayoutDashboard, LogOut, Mail, Menu, School, Settings, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -14,6 +14,7 @@ const NAV = [
   { href: "/cards", label: "對照圖卡", icon: Images },
   { href: "/videos", label: "成果影片", icon: Clapperboard },
   { href: "/reports", label: "成效分析報告書", icon: BookOpenCheck },
+  { href: "/meetings", label: "列管會議", icon: ClipboardCheck },
   { href: "/calendar", label: "行事曆", icon: CalendarDays },
   { href: "/documents", label: "公文管理", icon: FileText },
   { href: "/emails", label: "Email 草稿", icon: Mail },

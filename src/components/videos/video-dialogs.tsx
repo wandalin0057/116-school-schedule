@@ -39,19 +39,28 @@ export function VideoDialog({
 }) {
   const k = STANDALONE_KINDS[kind];
   const cards = kind === "BEFORE_AFTER_CARDS";
+  const meeting = kind === "CONTROL_MEETING";
   const empty: VideoFormValues = { projectName: projects[0] ?? "", schoolName: "", district: "", responsibleUserId: "", noticeDate: "", approvedDate: "", cardSource: "PLANNED", notes: "" };
   const [open, setOpen] = useState(false);
   const [v, setV] = useState<VideoFormValues>(video ?? empty);
   const { run, pending } = useAction();
   const set = (k: keyof VideoFormValues) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setV((s) => ({ ...s, [k]: e.target.value }));
   const id = video?.id ?? "new";
-  const noticeLabel = cards ? CARD_SOURCES[v.cardSource].dateLabel : "機關通知日";
+  const noticeLabel = cards ? CARD_SOURCES[v.cardSource].dateLabel : meeting ? "會議日期" : "機關通知日";
   const noticeHint =
     kind === "RESULT_VIDEO"
       ? "通知次日起 20 個工作天內提供 3 分鐘成果影片；尚未通知可先留空。"
-      : cards
+      : meeting
+        ? "會議隔天（次一個工作天）提供會議紀錄；遇假日自動順延。"
+        : cards
         ? `${v.cardSource === "PLANNED" ? "同意備查之日" : "通知"}次日起 15 個工作天內提供局部通學區改善前後對照圖卡及全區重點改善工項宣傳圖。`
         : "通知次日起 18 個工作天內提供；尚未通知可先留空。";
+  // 列管會議：名稱為自動命名（或空白）時，跟著會議日期更新
+  const autoName = (d: string) => (d ? `${Number(d.slice(0, 4)) - 1911}年${Number(d.slice(5, 7))}月` : "");
+  const setMeetingDate = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const d = e.target.value;
+    setV((s) => ({ ...s, noticeDate: d, schoolName: !s.schoolName || s.schoolName === autoName(s.noticeDate) || s.schoolName === "列管會議" ? autoName(d) : s.schoolName }));
+  };
   const pickSchool = (schoolId: string) => {
     const s = schools.find((x) => x.id === schoolId);
     if (s) setV((cur) => ({ ...cur, projectName: s.projectName, schoolName: s.schoolName, district: s.district, responsibleUserId: s.responsibleUserId, noticeDate: s.approvedDate || cur.noticeDate }));
@@ -80,7 +89,11 @@ export function VideoDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{video ? `編輯${k.label}` : `新增${k.label}`}</DialogTitle>
-          <DialogDescription>{k.label}獨立於學校案件。填寫{noticeLabel}後，系統自動推算繳交期限與前一個工作天的創稿（只提醒您）。</DialogDescription>
+          <DialogDescription>
+            {meeting
+              ? "列管會議獨立於學校案件，每次會議新增一筆。填寫會議日期後，系統自動排入會議當天與隔天提供會議紀錄。"
+              : `${k.label}獨立於學校案件。填寫${noticeLabel}後，系統自動推算繳交期限與前一個工作天的創稿（只提醒您）。`}
+          </DialogDescription>
         </DialogHeader>
         <form
           id={`video-form-${id}`}
@@ -128,9 +141,10 @@ export function VideoDialog({
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor={`vd-school-${id}`}>學校名稱</Label>
+            <Label htmlFor={`vd-school-${id}`}>{k.nameLabel ?? "學校名稱"}</Label>
             <Input id={`vd-school-${id}`} value={v.schoolName} onChange={set("schoolName")} required={k.schoolRequired} placeholder={k.schoolHint} />
           </div>
+          {!k.hideDistrict && (
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor={`vd-district-${id}`}>行政區</Label>
@@ -144,9 +158,10 @@ export function VideoDialog({
               </Select>
             </div>
           </div>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor={`vd-notice-${id}`}>{noticeLabel}</Label>
-            <Input id={`vd-notice-${id}`} type="date" value={v.noticeDate} onChange={set("noticeDate")} />
+            <Input id={`vd-notice-${id}`} type="date" value={v.noticeDate} onChange={meeting ? setMeetingDate : set("noticeDate")} />
             <p className="text-xs text-muted-foreground">{noticeHint}</p>
           </div>
           {kind === "RESULT_VIDEO" && (

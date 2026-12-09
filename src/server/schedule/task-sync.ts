@@ -62,6 +62,10 @@ export function anchorsFromCase(c: {
   if (c.caseType === "RESULT_REPORT") {
     return { notificationDate: null, reviewMeetingDate: null, siteVisitDate: null, resultReportDueDate: dbDateToISOOrNull(c.notificationDate) };
   }
+  // 列管會議：會議日存於 notificationDate；會議當日＋次一工作天提供會議紀錄
+  if (c.caseType === "CONTROL_MEETING") {
+    return { notificationDate: null, reviewMeetingDate: null, siteVisitDate: null, controlMeetingDate: dbDateToISOOrNull(c.notificationDate) };
+  }
   // 圖卡：依據日（同意備查日或機關指定通知日）存於 notificationDate，皆為次日起 15 個工作天
   if (c.caseType === "BEFORE_AFTER_CARDS") {
     return { notificationDate: null, reviewMeetingDate: null, siteVisitDate: null, finalReportApprovedDate: dbDateToISOOrNull(c.notificationDate) };

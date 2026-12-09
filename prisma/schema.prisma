@@ -88,6 +88,7 @@ enum CaseType {
   RESULT_VIDEO
   RESULT_REPORT // 成效分析及成果報告書
   BEFORE_AFTER_CARDS // 改善前後對照圖卡（本案規劃之通學區或機關另行指定之通學區）
+  CONTROL_MEETING // 列管會議（每月召開，會議日存於 notificationDate）
 }
 
 enum CaseStatus {
@@ -203,6 +204,8 @@ enum TaskType {
   RESULT_REPORT_DRAFT
   RESULT_VIDEO_SHORT
   RESULT_VIDEO_SHORT_DRAFT
+  CONTROL_MEETING // 列管會議
+  CONTROL_MEETING_MINUTES // 提供列管會議紀錄
 }
 
 model Task {
@@ -264,6 +267,7 @@ enum DeadlineAnchor {
   RESULT_VIDEO_DUE // 成果影片：機關通知日
   RESULT_REPORT_DUE // 成效分析及成果報告書：機關通知日
   RESULT_VIDEO_APPROVED // 成果影片：機關審核同意通知日
+  CONTROL_MEETING_DATE // 列管會議日
 }
 
 model DeadlineRule {

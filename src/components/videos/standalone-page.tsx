@@ -24,7 +24,7 @@ function Due({ t, bds, today }: { t: TaskLike; bds: BusinessDayService; today: I
   return <DueDateText dueDate={d.dueDate} remaining={d.remainingBusinessDays} status={t.status} locked={d.isLocked} />;
 }
 
-/** 獨立項目頁（成果影片、成效分析及成果報告書共用） */
+/** 獨立項目頁（成果影片、成效分析及成果報告書、對照圖卡、列管會議共用） */
 export async function StandalonePage({ kind, description }: { kind: StandaloneKind; description: string }) {
   const k = STANDALONE_KINDS[kind];
   const user = await requireUser();
@@ -47,6 +47,7 @@ export async function StandalonePage({ kind, description }: { kind: StandaloneKi
     approvedDate: dbDateToISOOrNull(c.finalReportApprovedDate) ?? "",
   }));
   const today = taipeiToday();
+  const hasDraft = k.stages.some((s) => s.draftTaskType);
 
   return (
     <>
@@ -59,11 +60,11 @@ export async function StandalonePage({ kind, description }: { kind: StandaloneKi
             <Table>
               <THead>
                 <TR>
-                  <TH>學校</TH>
+                  <TH>{k.nameLabel ?? "學校"}</TH>
                   <TH>負責人</TH>
                   <TH>項目</TH>
                   <TH>{k.dateLabel}</TH>
-                  {admin && <TH>創稿發文</TH>}
+                  {admin && hasDraft && <TH>創稿發文</TH>}
                   <TH>繳交期限</TH>
                   <TH>狀態</TH>
                   <TH className="text-right">操作</TH>
@@ -90,16 +91,16 @@ export async function StandalonePage({ kind, description }: { kind: StandaloneKi
                         )}
                         <TD className="whitespace-nowrap">{s.label}</TD>
                         <TD className="whitespace-nowrap">
-                          {base ? formatROCShort(base) : <span className="text-xs text-muted-foreground">{s.dateField === "resultVideoApprovedDate" ? "審核同意後填寫" : "尚未通知"}</span>}
+                          {base ? formatROCShort(base) : <span className="text-xs text-muted-foreground">{s.dateField === "resultVideoApprovedDate" ? "審核同意後填寫" : kind === "CONTROL_MEETING" ? "尚未排定" : "尚未通知"}</span>}
                           {v.cardSource && (
                             <span className="block text-xs text-muted-foreground">
                               {CARD_SOURCES[v.cardSource === "DESIGNATED" ? "DESIGNATED" : "PLANNED"].label}
                             </span>
                           )}
                         </TD>
-                        {admin && (
+                        {admin && hasDraft && (
                           <TD className="whitespace-nowrap">
-                            {s.draft ? (
+                            {s.draft && s.draftTaskType ? (
                               <div className="space-y-1">
                                 <Due t={s.draft} bds={bds} today={today} />
                                 <TaskActions taskId={s.draft.id} caseId={v.id} taskType={s.draftTaskType} status={s.draft.status} title={TASK_TYPE_LABELS[s.draftTaskType]} uploadUrl={null} compact showCase={false} />

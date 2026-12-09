@@ -11,6 +11,8 @@ export const TASK_TYPE_LABELS: Record<TaskType, string> = {
   RESULT_VIDEO_SHORT_DRAFT: "成果影片（15 秒版本）創稿",
   RESULT_REPORT: "提供成效分析及成果報告書",
   RESULT_REPORT_DRAFT: "成效分析及成果報告書創稿",
+  CONTROL_MEETING: "列管會議",
+  CONTROL_MEETING_MINUTES: "提供列管會議紀錄",
   PRE_REPORT_PROVIDE: "提供事前規劃報告書",
   PRE_REPORT_DRAFT: "事前規劃報告書創稿",
   PRE_REPORT_DISPATCH: "事前規劃報告書提供圖說",
@@ -44,6 +46,7 @@ export const ANCHOR_LABELS: Record<DeadlineAnchor, string> = {
   RESULT_VIDEO_DUE: "成果影片機關通知日",
   RESULT_REPORT_DUE: "成效分析及成果報告書機關通知日",
   RESULT_VIDEO_APPROVED: "成果影片審核同意通知日",
+  CONTROL_MEETING_DATE: "列管會議日",
 };
 
 export type TaskCategory = "DRAFT" | "DISPATCH" | "EMAIL" | "UPLOAD" | "EVENT" | "REPORT" | "VIDEO";
@@ -59,6 +62,8 @@ export const TASK_CATEGORY: Record<TaskType, TaskCategory> = {
   RESULT_VIDEO_SHORT_DRAFT: "DRAFT",
   RESULT_REPORT: "REPORT",
   RESULT_REPORT_DRAFT: "DRAFT",
+  CONTROL_MEETING: "EVENT",
+  CONTROL_MEETING_MINUTES: "EVENT",
   PRE_REPORT_PROVIDE: "DISPATCH",
   PRE_REPORT_DRAFT: "DRAFT",
   PRE_REPORT_DISPATCH: "DISPATCH",
@@ -122,6 +127,7 @@ export const COLLEAGUE_REMINDER_TASKS: TaskType[] = [
   "RESULT_VIDEO",
   "RESULT_VIDEO_SHORT",
   "RESULT_REPORT",
+  "CONTROL_MEETING",
 ];
 
 /** 工作依作業流程（一般期限先後）排列：創稿（通知後第 11 個工作天）→ 提供報告書（第 12 天）→ 提供圖說 → 審查 → 會勘 */
@@ -148,6 +154,8 @@ export const TASK_TIMELINE_ORDER: TaskType[] = [
   "RESULT_VIDEO_SHORT",
   "RESULT_REPORT_DRAFT",
   "RESULT_REPORT",
+  "CONTROL_MEETING",
+  "CONTROL_MEETING_MINUTES",
 ];
 
 /** 已移除之工項（不再建立，既有資料不顯示） */
